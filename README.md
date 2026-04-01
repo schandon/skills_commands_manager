@@ -1,6 +1,6 @@
 # Chewiesoft Marketplace
 
-Plugin marketplace for Claude Code — skills and commands for development workflows.
+Plugin marketplace for Claude Code and Cursor — skills and commands for development workflows.
 
 ## Available Plugins
 
@@ -54,9 +54,33 @@ Automated pre-PR code review built on **The Zen of Python** (PEP 20) as a univer
 |---------|-------------|
 | `/statusline:setup` | Interactive wizard to configure status line sections, colors, emojis, and separator |
 
+## Platform Compatibility
+
+| Plugin | Claude Code | Cursor | Notes |
+|--------|:-----------:|:------:|-------|
+| **cicd** | ✓ | ✓ | Skill — works on both platforms without changes |
+| **codereview** | ✓ | ✓ | Skills — adapted automatically by the installer |
+| **deploy** | ✓ | ✓ | Command (Claude Code) / Skill (Cursor) |
+| **release** | ✓ | ✓ | Command (Claude Code) / Skill (Cursor) |
+| **statusline** | ✓ | — | Claude Code only (uses the Claude Code status line API) |
+
 ## Installation
 
-### Add the marketplace
+### Cursor
+
+Clone the repo and run the interactive installer:
+
+```bash
+git clone git@github.com:ChewieSoft/skills_commands_manager.git
+cd skills_commands_manager
+python install.py
+```
+
+The installer will ask you which platform to install for (Claude Code, Cursor, or both) and where to place the Cursor skills (personal `~/.cursor/skills/` or project `.cursor/skills/`). It automatically adapts the plugin content for Cursor.
+
+### Claude Code
+
+#### Add the marketplace
 
 ```bash
 # Via GitHub (requires repo access)
@@ -70,7 +94,7 @@ git clone git@github.com:ChewieSoft/skills_commands_manager.git
 /plugin marketplace add ./skills_commands_manager
 ```
 
-### Install a plugin
+#### Install a plugin
 
 Once the marketplace is added, browse and install plugins:
 
@@ -78,13 +102,13 @@ Once the marketplace is added, browse and install plugins:
 /plugin install cicd
 ```
 
-### Update plugins
+#### Update plugins
 
 ```bash
 /plugin marketplace update
 ```
 
-## Auto-updates (private repo)
+#### Auto-updates (private repo)
 
 For background auto-updates at startup, set a GitHub token with `repo` scope in your shell config (`~/.zshrc` or `~/.bashrc`):
 
@@ -94,9 +118,69 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 
 Generate a token at: https://github.com/settings/tokens
 
-## Team Distribution
+#### Team Distribution
 
 Projects that clone this repo get automatic marketplace discovery via `.claude/settings.json`. When team members trust the folder, Claude Code will prompt them to install the marketplace.
+
+## Modo de Utilizacao
+
+### Modo Cursor
+
+Use este modo quando quiser trabalhar com as skills no Cursor (ativacao por contexto).
+
+1. Instale via `python install.py` e escolha `Cursor` ou `Both`.
+2. Escolha o destino:
+   - `~/.cursor/skills/` (uso pessoal em todos os projetos), ou
+   - `.cursor/skills/` (uso compartilhado no projeto).
+3. Abra o projeto no Cursor e descreva a tarefa em linguagem natural.
+4. O agente aplicara automaticamente a skill mais adequada.
+
+Exemplos de pedidos no chat:
+
+```text
+Faz um code review das minhas alteracoes antes do PR.
+Resolve os comentarios do CodeRabbit no PR #49.
+Deploy para staging da branch atual.
+Cria a release 2.1.0 com notas de versao.
+```
+
+Observacao: o plugin `statusline` e exclusivo do Claude Code.
+
+### Modo Claude Code
+
+Use este modo quando quiser utilizar comandos e skills diretamente no Claude Code.
+
+1. Adicione o marketplace:
+
+```bash
+/plugin marketplace add ChewieSoft/skills_commands_manager
+```
+
+1. Instale os plugins desejados:
+
+```bash
+/plugin install cicd
+/plugin install codereview
+/plugin install deploy
+/plugin install release
+/plugin install statusline
+```
+
+1. Execute os comandos/skills no Claude Code:
+
+```text
+/deploy:staging
+/release:release 2.1.0
+/statusline:setup
+/codereview
+/codereview:coderabbit_pr 49
+```
+
+Para atualizar plugins instalados:
+
+```bash
+/plugin marketplace update
+```
 
 ## References
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Valida consistencia de versoes entre marketplace.json e plugin.json.
+"""Valida consistencia de versoes e metadados entre marketplace.json e plugin.json.
 
-Compara a versao declarada em .claude-plugin/marketplace.json com a versao
-em cada plugins/{name}/.claude-plugin/plugin.json. Falha com exit code 1
-se houver inconsistencias.
+Verificacoes realizadas:
+  1. Versao em marketplace.json == versao em plugin.json  (com --fix corrige marketplace.json)
+  2. CHANGELOG.md de cada plugin contem entrada para a versao atual
+  3. plugin.json possui campo 'platforms' com ao menos um valor valido
+  4. Campo 'platforms' em marketplace.json e plugin.json sao identicos
 
 Uso:
     python scripts/validate-versions.py
@@ -12,6 +14,8 @@ Uso:
 import json
 import sys
 from pathlib import Path
+
+VALID_PLATFORMS = {'claude-code', 'cursor'}
 
 
 def main():
@@ -41,6 +45,7 @@ def main():
         plugin_data = json.loads(plugin_json_path.read_text(encoding='utf-8'))
         plugin_version = plugin_data.get('version', '?')
 
+        # Check 1: version consistency
         if marketplace_version != plugin_version:
             if fix_mode:
                 entry['version'] = plugin_version
@@ -54,7 +59,43 @@ def main():
         else:
             print(f'  OK {name}: v{plugin_version}')
 
-    # Also check CHANGELOG has entry for current version
+        # Check 2: platforms field in plugin.json
+        plugin_platforms = plugin_data.get('platforms')
+        if not plugin_platforms:
+            errors.append(f'  {name}: plugin.json missing "platforms" field')
+        elif not isinstance(plugin_platforms, list) or not plugin_platforms:
+            errors.append(f'  {name}: plugin.json "platforms" must be a non-empty array')
+        else:
+            invalid = set(plugin_platforms) - VALID_PLATFORMS
+            if invalid:
+                errors.append(
+                    f'  {name}: plugin.json "platforms" contains invalid values: {sorted(invalid)}'
+                    f' (valid: {sorted(VALID_PLATFORMS)})'
+                )
+
+        # Check 3: platforms consistency between marketplace.json and plugin.json
+        marketplace_platforms = entry.get('platforms')
+        if plugin_platforms and marketplace_platforms is not None:
+            if sorted(marketplace_platforms) != sorted(plugin_platforms):
+                if fix_mode:
+                    entry['platforms'] = plugin_platforms
+                    fixes_applied += 1
+                    print(
+                        f'  FIXED {name}: marketplace platforms '
+                        f'{marketplace_platforms} -> {plugin_platforms}'
+                    )
+                else:
+                    errors.append(
+                        f'  {name}: marketplace.json platforms={marketplace_platforms} '
+                        f'!= plugin.json platforms={plugin_platforms}'
+                    )
+        elif plugin_platforms and marketplace_platforms is None:
+            errors.append(
+                f'  {name}: marketplace.json missing "platforms" field '
+                f'(plugin.json has {plugin_platforms})'
+            )
+
+    # Check 4: CHANGELOG has entry for current version
     for entry in plugins:
         name = entry.get('name', '?')
         plugin_json_path = repo_root / 'plugins' / name / '.claude-plugin' / 'plugin.json'
@@ -77,16 +118,16 @@ def main():
             json.dumps(marketplace, indent=2, ensure_ascii=False) + '\n',
             encoding='utf-8',
         )
-        print(f'\nFixed {fixes_applied} version(s) in marketplace.json')
+        print(f'\nFixed {fixes_applied} field(s) in marketplace.json')
 
     if errors:
-        print('\nVERSION MISMATCHES FOUND:')
+        print('\nVALIDATION ERRORS FOUND:')
         for err in errors:
             print(err)
         print('\nRun "python scripts/validate-versions.py --fix" to auto-fix marketplace.json')
         sys.exit(1)
     else:
-        print('\nAll versions consistent.')
+        print('\nAll checks passed.')
 
 
 if __name__ == '__main__':
